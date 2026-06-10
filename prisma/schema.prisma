@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id          String       @id @default(cuid())
+  name        String
+  email       String       @unique
+  password    String
+  education   String?
+  interest    String?
+  role        Role         @default(USER)
+  status      Status       @default(PENDING)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  comments    Comment[]
+  documents   Document[]
+  likes       Like[]
+  logComments LogComment[]
+  posts       Post[]
+  researches  Research[]
+}
+
+model Research {
+  id         String   @id @default(cuid())
+  plantType  String
+  morseCode  String
+  growthRate Float
+  notes      String?
+
+  title      String?
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id])
+
+  logs       ResearchLog[]
+}
+
+model Post {
+  id        String    @id @default(cuid())
+  title     String
+  content   String
+  isVisible Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  authorId  String
+  comments  Comment[]
+  likes     Like[]
+  author    User      @relation(fields: [authorId], references: [id])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  isVisible Boolean  @default(true)
+  createdAt DateTime @default(now())
+  authorId  String
+  postId    String
+  author    User     @relation(fields: [authorId], references: [id])
+  post      Post     @relation(fields: [postId], references: [id])
+}
+
+model ResearchLog {
+  id         String       @id @default(cuid())
+  growthRate Float
+  notes      String?
+  imageUrl   String?
+  createdAt  DateTime     @default(now())
+  researchId String
+  comments   LogComment[]
+  research   Research     @relation(fields: [researchId], references: [id])
+}
+
+model LogComment {
+  id        String      @id @default(cuid())
+  content   String
+  createdAt DateTime    @default(now())
+  authorId  String
+  logId     String
+  author    User        @relation(fields: [authorId], references: [id])
+  log       ResearchLog @relation(fields: [logId], references: [id])
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+}
+
+model Document {
+  id          String @id @default(cuid())
+  title       String
+  description String?
+
+  fileName    String
+  filePath    String
+
+  fileType    String?
+  fileSize    Int?
+
+  status      DocumentStatus @default(PENDING)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  authorId    String
+  author      User @relation(fields: [authorId], references: [id])
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Status {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum DocumentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
